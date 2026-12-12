@@ -81,7 +81,7 @@ a{color:#2146af}
 <h1 id="title">회로이론 · 제어공학</h1>
 <div class="controls">
 <label>종목<select id="exam"><option value="all">두 종목 함께</option><option value="engineer">전기기사</option><option value="industrial">전기산업기사</option></select></label>
-<label>문제 범위<select id="mode"><option value="all">전체 문항</option><option value="wrong">오답 복습</option><option value="source">기출 연계 문항</option></select></label>
+<label>문제 범위<select id="mode"><option value="all">전체 문항</option><option value="text">그림 없이 풀 수 있는 문항</option><option value="wrong">오답 복습</option><option value="source">기출 연계 문항</option></select></label>
 <label>회차<select id="round"><option value="">전체 회차</option></select></label>
 </div>
 <div class="stats" id="stats"></div>
@@ -92,6 +92,7 @@ a{color:#2146af}
 <p id="standard-note" hidden></p>
 <div id="figure"></div>
 <div class="options" id="options"></div>
+<p id="image-status" class="muted" role="status" hidden></p>
 <section class="feedback" id="feedback" hidden>
 <h3 id="verdict" tabindex="-1"></h3>
 <h3 id="steps-label">이렇게 풀어요</h3><ol id="steps"></ol>
@@ -129,6 +130,7 @@ try {
 let queue = [];
 let index = 0;
 let subject = 4;
+let renderVersion = 0;
 function selection(question) {
   const value = answers[question.id];
   return Number.isInteger(value) && value >= 0 && value < 4 ? value : undefined;
@@ -163,6 +165,7 @@ function resetQueue() {
   const mode = el("mode").value;
   queue = questions.filter(question => {
     if (!matchingFilters(question)) return false;
+    if (mode === "text") return !question.images?.length && !question.optionImages?.some(images => images.length);
     if (mode === "source") return Boolean(question.url);
     if (mode === "wrong") return selection(question) !== undefined && selection(question) !== question.answer;
     return true;
@@ -176,19 +179,23 @@ function addText(parent, tag, value) {
   parent.append(node);
   return node;
 }
-function addImages(parent, urls, label) {
+function addImages(parent, urls, label, onImageError) {
   for (const url of urls || []) {
     const image = document.createElement("img");
     image.src = url;
     image.alt = label;
     image.loading = "lazy";
     image.addEventListener("error", () => {
-      image.replaceWith(addText(parent, "span", "이미지를 불러오지 못했어요. 문제 출처를 확인해 주세요."));
+      const message = document.createElement("span");
+      message.textContent = "그림 또는 수식을 불러오지 못했어요. 원문 문제지를 확인해 주세요.";
+      image.replaceWith(message);
+      onImageError();
     }, {once:true});
     parent.append(image);
   }
 }
 function render() {
+  const version = ++renderVersion;
   const exam = el("exam").value;
   const question = queue[index];
   el("circuit-label").textContent = exam === "industrial" ? "회로이론" : subjects[4];
@@ -207,6 +214,7 @@ function render() {
   el("meta").replaceChildren();
   el("figure").replaceChildren();
   el("standard-note").hidden = true;
+  el("image-status").hidden = true;
   el("feedback").hidden = true;
   el("actions").hidden = !question;
   if (!question) {
@@ -217,7 +225,15 @@ function render() {
   if (question.topic) addText(el("meta"), "span", question.topic);
   addText(el("meta"), "span", question.provenance || "기초 연습문항");
   el("prompt").textContent = question.prompt || ("기출문제 " + question.number + "번");
-  addImages(el("figure"), question.images, "문제에 표시된 그림 또는 수식");
+  let missingImage = false;
+  const onImageError = () => {
+    if (version !== renderVersion) return;
+    missingImage = true;
+    for (const option of el("options").querySelectorAll("button")) option.disabled = true;
+    el("image-status").textContent = "필요한 그림이나 수식이 빠져 이 문항은 채점할 수 없어요. 다음 문제로 넘어가거나 원문을 확인해 주세요.";
+    el("image-status").hidden = false;
+  };
+  addImages(el("figure"), question.images, "문제에 표시된 그림 또는 수식", onImageError);
   if (question.archive) {
     const note = el("standard-note");
     note.hidden = false;
@@ -236,7 +252,7 @@ function render() {
     addText(button, "span", String(choice + 1));
     const body = addText(button, "div", option);
     body.className = "option-text";
-    addImages(body, question.optionImages?.[choice], (choice + 1) + "번 보기의 그림 또는 수식");
+    addImages(body, question.optionImages?.[choice], (choice + 1) + "번 보기의 그림 또는 수식", onImageError);
     button.disabled = picked !== undefined;
     if (picked !== undefined && choice === question.answer) {
       button.classList.add("correct");
@@ -248,7 +264,13 @@ function render() {
     }
     if (picked === choice && choice === question.answer) addText(button, "small", "내 답");
     button.addEventListener("click", () => {
-      if (selection(question) !== undefined) return;
+      if (missingImage || selection(question) !== undefined) return;
+      const images = [...el("figure").querySelectorAll("img"), ...el("options").querySelectorAll("img")];
+      if (images.some(image => !image.complete || !image.naturalWidth)) {
+        el("image-status").textContent = "그림과 수식이 표시된 뒤 답을 선택해 주세요.";
+        el("image-status").hidden = false;
+        return;
+      }
       answers[question.id] = choice;
       save();
       render();
@@ -265,7 +287,7 @@ function render() {
     "정답은 " + (question.answer + 1) + "번이에요." + (question.options[question.answer] ? " " + question.options[question.answer] : "");
   verdict.className = picked === question.answer ? "correct" : "wrong";
   el("steps").replaceChildren();
-  el("steps-label").textContent = question.archive ? "자료에 실린 해설" : "이렇게 풀어요";
+  el("steps-label").textContent = question.archive && !question.reconstructed ? "자료에 실린 해설" : "이렇게 풀어요";
   if (question.steps.length) question.steps.forEach(step => addText(el("steps"), "li", step));
   else addText(el("steps"), "li", "이 문항의 별도 해설은 확보되지 않았어요. 정답 보기와 관련 개념을 확인해 보세요.");
   el("theory").textContent = question.theory || window.relatedStudyGuide(question);
