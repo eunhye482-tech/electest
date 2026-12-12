@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>전기 필기 연습 · 회로이론</title>
+<title>전기기사 · 전기산업기사 필기 연습</title>
 <style>
 :root{font-family:system-ui,"Malgun Gothic",sans-serif;color:#1d2942;background:#f3f6fb;line-height:1.65;--blue:#204bc7;--muted:#586783;--line:#dbe3f0}
 *{box-sizing:border-box}
@@ -20,6 +20,9 @@ aside h2{font-size:15px;margin:0 0 12px}
 aside ol{list-style:none;margin:0;padding:0}
 aside li{display:flex;align-items:flex-start;gap:9px;padding:11px 8px;font-size:14px;color:var(--muted)}
 aside li.active{border-radius:9px;background:#e9efff;color:#1f43a4;font-weight:750}
+aside li{padding:0}
+aside li button{display:flex;gap:9px;width:100%;text-align:left;border:0;background:transparent;color:inherit;border-radius:9px;padding:10px 8px}
+aside li button:hover{background:#edf2ff}
 aside strong{min-width:18px}
 aside p,.muted{color:var(--muted);font-size:14px}
 h1{font-size:clamp(27px,4vw,44px);line-height:1.2;letter-spacing:-.055em;margin:0 0 14px}
@@ -40,6 +43,12 @@ h2{line-height:1.45;letter-spacing:-.025em}
 .option span{display:grid;place-items:center;min-width:28px;height:28px;border-radius:7px;background:#edf1fa;color:#344872;font-weight:750}
 .option.correct{background:#edfaf2;border-color:#47916a}.option.wrong{background:#fff0ee;border-color:#c96863}
 .option small{margin-left:auto;font-weight:750}
+.option img,#figure img{display:block;max-width:100%;height:auto;object-fit:contain}
+#figure:not(:empty){margin:0 0 16px}
+.option-text{min-width:0;overflow-wrap:anywhere;white-space:pre-line}
+.option-text img{margin:4px 0}
+.feedback li{white-space:pre-wrap;overflow-wrap:anywhere}
+#standard-note{background:#fff5dc;color:#634515;border-radius:9px;padding:8px 12px;margin:0 0 14px;font-size:14px}
 .feedback{border-top:1px solid var(--line);margin-top:24px;padding-top:13px}
 .feedback h3{margin:13px 0 5px}
 .feedback p,.feedback ol{margin:5px 0 13px}
@@ -61,31 +70,33 @@ a{color:#2146af}
 <aside aria-label="필기 과목">
 <h2>필기 과목</h2>
 <ol>
-<li><strong>1</strong> 전기자기학</li>
-<li><strong>2</strong> 전력공학</li>
-<li><strong>3</strong> 전기기기</li>
-<li class="active" aria-current="true"><strong>4</strong> 회로이론 · 제어공학</li>
-<li><strong>5</strong> 전기설비기술기준</li>
+<li><button type="button" data-subject="1"><strong>1</strong> 전기자기학</button></li>
+<li><button type="button" data-subject="2"><strong>2</strong> 전력공학</button></li>
+<li><button type="button" data-subject="3"><strong>3</strong> 전기기기</button></li>
+<li class="active"><button type="button" data-subject="4" aria-current="true"><strong>4</strong> <span id="circuit-label">회로이론 · 제어공학</span></button></li>
+<li><button type="button" data-subject="5"><strong>5</strong> 전기설비기술기준</button></li>
 </ol>
-<p>현재 4과목을 풀 수 있어요.</p>
 </aside>
 <main>
 <h1 id="title">회로이론 · 제어공학</h1>
 <div class="controls">
 <label>종목<select id="exam"><option value="all">두 종목 함께</option><option value="engineer">전기기사</option><option value="industrial">전기산업기사</option></select></label>
 <label>문제 범위<select id="mode"><option value="all">전체 문항</option><option value="wrong">오답 복습</option><option value="source">기출 연계 문항</option></select></label>
+<label>회차<select id="round"><option value="">전체 회차</option></select></label>
 </div>
 <div class="stats" id="stats"></div>
 <progress id="progress" aria-label="답변한 문제 수" value="0" max="1"></progress>
 <section class="card" aria-label="문제 풀기">
 <div class="meta" id="meta"></div>
 <h2 id="prompt" tabindex="-1"></h2>
+<p id="standard-note" hidden></p>
+<div id="figure"></div>
 <div class="options" id="options"></div>
 <section class="feedback" id="feedback" hidden>
 <h3 id="verdict" tabindex="-1"></h3>
-<h3>이렇게 풀어요</h3><ol id="steps"></ol>
+<h3 id="steps-label">이렇게 풀어요</h3><ol id="steps"></ol>
 <div class="theory"><h3>관련 이론</h3><p id="theory"></p></div>
-<h3>헷갈리기 쉬운 점</h3><p id="trap"></p>
+<div id="trap-block"><h3>헷갈리기 쉬운 점</h3><p id="trap"></p></div>
 <a id="source" target="_blank" rel="noopener noreferrer" hidden>기출 출처 열기</a>
 </section>
 <div class="actions" id="actions">
@@ -96,15 +107,19 @@ a{color:#2146af}
 </section>
 </main>
 </div>
+<script src="question-data.js"></script>
+<script src="study-guides.js"></script>
 <script id="question-bank" type="application/json">[["both","옴의 법칙","12 V 전원에 4 Ω 저항 하나를 연결했어요. 저항에 흐르는 전류는?",["0.33 A","3 A","8 A","48 A"],1,["옴의 법칙 V = IR을 전류 I에 대해 정리하면 I = V ÷ R이에요.","12 ÷ 4 = 3이므로 3 A가 흘러요."],"전압은 전하를 움직이게 하는 힘의 차이, 전류는 1초 동안 지나가는 전하의 양이에요. 저항은 그 흐름을 얼마나 방해하는지를 나타내요. 같은 전압에서 저항이 2배가 되면 전류는 절반이 됩니다.","48 A는 12와 4를 곱한 값이에요. 전류를 구할 때는 전압을 저항으로 나눠요."],["both","직렬 저항","2 Ω과 4 Ω 저항을 직렬로 연결해 12 V를 걸었어요. 4 Ω 저항에 걸리는 전압은?",["2 V","4 V","8 V","12 V"],2,["전류가 지나가는 길이 하나이므로 합성저항은 2 + 4 = 6 Ω이에요.","회로 전류는 12 ÷ 6 = 2 A예요.","4 Ω 저항의 전압은 2 × 4 = 8 V예요."],"직렬 회로에서는 모든 저항에 같은 전류가 지나가요. V = IR에서 I가 같으므로 저항이 큰 곳에 전압이 더 많이 걸려요. 각 저항의 전압 강하 4 V와 8 V를 더하면 전원 전압 12 V가 됩니다.","4 V는 2 Ω 저항에 걸리는 전압이에요. 어느 저항의 전압을 묻는지 먼저 표시해 보세요."],["both","병렬 저항","6 Ω과 3 Ω을 병렬로 연결하면 합성저항은?",["2 Ω","3 Ω","4.5 Ω","9 Ω"],0,["병렬에서는 역수를 더해요. 1/R = 1/6 + 1/3 = 3/6 = 1/2예요.","양변을 뒤집으면 R = 2 Ω이에요."],"병렬은 흐를 길이 둘 이상 있다는 뜻이에요. 모든 가지에 같은 전압이 걸리고 가지별 전류가 합쳐져요. 예를 들어 6 V를 걸면 1 A와 2 A가 흘러 총 3 A이므로, 전체를 저항 하나로 바꾸면 6 ÷ 3 = 2 Ω입니다.","9 Ω은 두 저항을 직렬로 놓았을 때의 값이에요. 병렬 합성저항은 가장 작은 가지 저항보다도 작아요."],["both","키르히호프 전류 법칙","한 접점으로 7 A와 2 A가 들어와요. 한 가지로 4 A가 나가면, 다른 가지로 나가는 전류는?",["3 A","4 A","5 A","13 A"],2,["접점으로 들어오는 총전류는 7 + 2 = 9 A예요.","나가는 총전류도 9 A여야 하므로 남은 가지는 9 − 4 = 5 A예요."],"접점은 전선이 여러 방향으로 갈라지는 지점이에요. 보통 회로에서는 이 작은 지점에 전하가 계속 쌓이지 않아요. 그래서 들어오는 전하량과 나가는 전하량을 1초 단위로 비교하면 같아요.","13 A는 이미 나가는 4 A까지 더한 값이에요. 화살표를 들어오는 쪽과 나가는 쪽으로 먼저 나누세요."],["both","전력과 전력량","전력이 60 W인 전등을 30분 동안 켜면 전력량은?",["2 Wh","30 Wh","60 Wh","1,800 Wh"],1,["Wh로 구하므로 30분을 0.5시간으로 바꿔요.","전력량은 전력 × 시간이므로 60 × 0.5 = 30 Wh예요."],"전력은 에너지를 쓰는 속도예요. 1 W는 매초 1 J의 에너지를 쓴다는 뜻입니다. 전력량은 일정 시간 동안 실제로 쓴 양이에요. 1 kWh = 1,000 Wh이므로 30 Wh는 0.03 kWh예요.","60 × 30은 W·분입니다. Wh가 필요하면 시간을 시간 단위로 먼저 바꿔야 해요."],["both","교류 실효값","사인파 교류 전압의 최댓값이 100√2 V라면 실효값은?",["50 V","70.7 V","100 V","200 V"],2,["사인파의 실효값은 최댓값을 √2로 나눈 값이에요.","100√2 ÷ √2 = 100 V예요."],"교류는 방향과 크기가 계속 바뀌지만 저항에서는 양쪽 방향의 전류가 모두 열을 내요. 실효값은 같은 저항에 연결했을 때 평균적으로 같은 열을 내는 직류의 크기예요. 최댓값÷√2는 사인파에 적용되는 관계예요.","최댓값을 2로 나누면 약 70.7 V가 돼요. 사인파 실효값의 분모는 2가 아니라 √2예요."],["industrial","평형 3상 전력","평형 3상 부하의 선간전압이 220 V, 역률이 0.60이고 유효전력이 10 kW예요. 선전류는 약 얼마예요?",["26.2 A","43.7 A","75.8 A","131.2 A"],1,["10 kW를 10,000 W로 바꿔요.","평형 3상의 유효전력은 P = √3 × 선간전압 × 선전류 × 역률이에요.","선전류는 10,000 ÷ (√3 × 220 × 0.60) ≈ 43.7 A예요."],"3상 회로는 위상이 서로 120°씩 다른 세 전압을 사용해요. 선간전압은 두 선 사이의 전압이고 선전류는 각 선을 흐르는 전류예요. 역률은 겉보기 전력 중 실제 일을 하는 유효전력의 비율이에요. 역률이 작을수록 같은 일을 하려면 전류가 더 많이 필요해요.","26.2 A는 역률을 1로 놓았을 때 나오는 값이에요. 75.8 A처럼 √3을 빼먹은 값도 자주 나와요.","2016년 1회 62번 재구성","https://studycbt.com/gichul/2016-jeongi-saneop-gisa#q62"],["industrial","커패시터의 교류 저항 성분","커패시터 하나에 60 Hz, 100 V 교류를 걸었더니 60 mA가 흘러요. 정전용량은 약 얼마예요?",["0.16 μF","1.59 μF","15.9 μF","159 μF"],1,["60 mA를 0.060 A로 바꿔요.","용량 리액턴스 Xc = V ÷ I = 100 ÷ 0.060 ≈ 1,667 Ω이에요.","Xc = 1/(2πfC)이므로 C ≈ 1/(2π × 60 × 1,667) = 1.59 μF예요."],"커패시터는 서로 떨어진 두 도체에 전하를 모으는 부품이에요. 교류에서는 충전과 방전이 반복됩니다. 리액턴스는 교류 흐름을 방해하는 정도예요. 커패시터는 주파수나 정전용량이 커질수록 용량 리액턴스가 작아져요. 1 μF는 0.000001 F예요.","mA를 그대로 A로 넣거나 F를 μF로 바꿀 때 10⁶을 빠뜨리면 크게 차이가 나요.","2016년 1회 72번 재구성","https://studycbt.com/gichul/2016-jeongi-saneop-gisa#q72"],["industrial","Y결선과 Δ결선","같은 세 저항을 Δ결선에서 Y결선으로 바꿔요. 선간전압은 그대로입니다. 전체 소비전력은 처음의 몇 배예요?",["1/3배","1/√3배","같다","3배"],0,["Δ에서는 각 저항에 선간전압이 그대로 걸려요.","Y로 바꾸면 각 저항에 걸리는 전압은 선간전압의 1/√3이에요.","저항의 전력은 V²/R이므로 (1/√3)² = 1/3배예요."],"Δ는 저항을 삼각형처럼 연결하고 Y는 저항 한쪽을 가운데 한 점에 모아 연결해요. 같은 선간전압에서도 부품 하나가 받는 전압이 달라요. 전력이 전압의 제곱에 비례한다는 점이 이 문제의 핵심입니다.","1/√3은 전압의 비율이에요. 전력의 비율을 구하려면 한 번 더 제곱해요.","2016년 1회 73번 재구성","https://studycbt.com/gichul/2016-jeongi-saneop-gisa#q73"],["industrial","코일의 교류 저항 성분","저항은 무시할 수 있는 314 mH 코일에 120 V, 60 Hz 교류를 걸었어요. 전류의 실효값은 약 얼마예요?",["0.10 A","0.32 A","1.01 A","12.0 A"],2,["314 mH를 0.314 H로 바꿔요.","유도 리액턴스 XL = 2πfL ≈ 118.4 Ω이에요.","I = 120 ÷ 118.4 ≈ 1.01 A예요."],"코일은 전류가 갑자기 바뀌는 것을 방해해요. 전류가 더 빠르게 바뀌는 높은 주파수에서는 교류가 더 흐르기 어려워져요. 그래서 코일의 유도 리액턴스는 주파수에 비례합니다.","0.32 A처럼 값이 다르면 2π를 제대로 곱했는지와 mH를 H로 바꿨는지 확인하세요.","2016년 1회 79번 재구성","https://studycbt.com/gichul/2016-jeongi-saneop-gisa#q79"],["engineer","RL 회로의 시정수","저항 2 Ω과 코일 0.5 H를 직렬로 놓고 30 V 직류를 연결했어요. 연결 전 전류는 0 A입니다. 0.1초 후 전류와 시정수의 짝은?",["약 4.95 A / 0.25 s","약 10.05 A / 0.25 s","약 4.95 A / 4 s","약 15 A / 0.25 s"],0,["시정수 τ = L ÷ R = 0.5 ÷ 2 = 0.25 s예요.","충분히 기다렸을 때 최종 전류는 30 ÷ 2 = 15 A예요.","i(0.1) = 15 × (1 − e⁻⁰·⁴) ≈ 4.95 A예요."],"코일 때문에 연결 즉시 전류가 15 A까지 뛰지 않아요. 시정수는 전류가 얼마나 빨리 변하는지 나타내는 시간 척도예요. 0 A에서 시작하면 시정수 한 번이 지났을 때 최종값의 약 63%에 도착합니다. 이 문제는 0.1초만 지났으므로 63%보다 작은 값이어야 해요.","10.05 A는 아직 최종값까지 모자란 전류예요. 15에서 그 값을 빼면 실제로 흐르는 전류가 나와요.","2016년 2회 72번 재구성","https://gichulkok.com/jeongi-gisa/2016-2/72"],["engineer","3상 전압 불평형률","3상 전압의 정상분이 100 V, 역상분이 35 V, 영상분이 10 V예요. 역상전압 기준 전압 불평형률은?",["10%","25%","35%","45%"],2,["전압 불평형률은 역상분 크기를 정상분 크기로 나눈 뒤 100을 곱해요.","35 ÷ 100 × 100 = 35%예요."],"불균형한 3상 전압을 세 묶음으로 나눠 생각할 수 있어요. 정상분은 원래 회전 순서, 역상분은 반대 순서, 영상분은 세 상이 같은 위상으로 움직이는 묶음이에요. 이 정의의 불평형률은 반대 순서 성분이 정상 성분에 비해 얼마나 큰지 봐요.","영상분 10 V는 이 계산에는 들어가지 않아요. 45%는 역상분과 영상분을 더했을 때 나오는 값이에요.","2016년 2회 77번 재구성","https://gichulkok.com/jeongi-gisa/2016-2/77"],["engineer","폐루프 제어","실내 온도를 22°C로 맞추려는 난방기가 폐루프로 동작하는 예는?",["버튼을 누르면 늘 10분간 가동한다","실제 온도를 측정해 목표와 비교하고 가동을 조절한다","온도 센서 없이 같은 출력을 유지한다","날씨와 관계없이 매시간 켜진다"],1,["폐루프에서는 실제 결과를 다시 제어기에 알려 줘요. 이것이 피드백이에요.","온도를 측정해 22°C와 비교한 뒤 난방을 조절하므로 두 번째 보기가 맞아요."],"목표 22°C에서 실제 온도 19°C를 빼면 오차는 3°C예요. 제어기는 그 오차를 줄이도록 난방을 조절해요. 정해진 시간만 작동하는 개루프 방식은 외풍처럼 상황이 달라졌을 때 실제 결과를 보고 스스로 고치기 어렵습니다.","센서가 결과를 알아내고 그 결과가 다음 동작을 바꾸는지 확인해 보세요.","2016년 2회 63번 주제 연습","https://gichulkok.com/jeongi-gisa/2016-2/63"],["engineer","미분 제어","제어기가 현재 오차의 크기보다 오차가 변하는 속도에 비례해 반응해요. 어떤 제어인가요?",["비례 제어","적분 제어","미분 제어","개루프 제어"],2,["‘얼마나 빠르게 변하는가’는 시간에 대한 변화율을 뜻해요.","오차의 변화율에 비례하면 미분 제어예요."],"비례 제어는 지금 얼마나 벗어났는지, 적분 제어는 오차가 그동안 얼마나 쌓였는지, 미분 제어는 오차가 얼마나 빠르게 변하는지를 봐요. 예를 들어 목표에 빠르게 다가갈 때 미리 힘을 줄여 너무 멀리 지나치지 않도록 도울 수 있어요. 반대로 측정값이 잡음 때문에 급하게 튀면 미분 반응도 커질 수 있어요.","현재 오차가 큰 것과 오차가 빨리 변하는 것은 달라요. 오차가 일정하면 미분 성분은 0이에요.","2016년 2회 68번 주제 연습","https://gichulkok.com/jeongi-gisa/2016-2/68"],["engineer","음의 피드백과 전달함수","전진 경로의 이득이 G = 4이고 단위 음의 피드백(H = 1)을 걸었어요. 닫힌 계의 전체 이득은?",["0.8","1","4","5"],0,["음의 피드백의 전체 전달함수는 G/(1 + GH)예요.","G = 4, H = 1을 넣으면 4/(1 + 4) = 0.8이에요."],"이득은 입력에 대한 출력의 비율이에요. 음의 피드백에서는 목표 입력에서 측정된 출력을 빼서 오차를 만들어요. 입력을 r, 출력을 y라 두면 y = G(r − Hy)예요. y가 있는 항을 한쪽에 모으면 y(1 + GH) = Gr이므로 공식을 얻을 수 있어요.","4는 피드백을 연결하기 전의 전진 경로 이득이에요. 5는 공식에서 분모에 들어가는 값이에요."],["both","RLC 직렬 공진","RLC 직렬회로가 공진할 때 코일의 리액턴스와 커패시터의 리액턴스는 어떤 관계예요?",["코일 쪽이 2배다","커패시터 쪽이 2배다","두 값의 크기가 같다","두 값 모두 반드시 0이다"],2,["코일과 커패시터의 리액턴스는 회로에 서로 반대 방향으로 작용해요.","공진점에서는 XL과 Xc의 크기가 같아서 서로 상쇄돼요.","이상적인 직렬회로에서는 전체 임피던스에 저항 R만 남아요."],"주파수가 올라갈수록 코일의 리액턴스는 커지고 커패시터의 리액턴스는 작아져요. 두 값이 만나는 주파수가 공진주파수예요. f₀ = 1/(2π√LC)로 계산합니다. 같은 전압을 걸면 직렬 공진에서 전류가 가장 커져요.","각각의 리액턴스는 공진점에서도 0이 아닐 수 있어요. 합칠 때 반대 방향 성분이 서로 지워집니다."]]</script>
 <script>
 "use strict";
 const el = id => document.getElementById(id);
-const questions = JSON.parse(el("question-bank").textContent).map((row, index) => {
+const practice = JSON.parse(el("question-bank").textContent).map((row, index) => {
   const [exam, topic, prompt, options, answer, steps, theory, trap, provenance, url] = row;
   return { id: "circuit-" + (index + 1), subject: 4, exam, topic, prompt, options, answer, steps, theory, trap, provenance, url };
 });
+const questions = [...practice, ...(window.filedExamQuestions || [])];
 const names = {both:"두 종목 공통", engineer:"전기기사", industrial:"전기산업기사"};
+const subjects = ["", "전기자기학", "전력공학", "전기기기", "회로이론 · 제어공학", "전기설비기술기준"];
 const storageKey = "electrical-circuit-practice-v1";
 let answers = {};
 try {
@@ -113,6 +128,7 @@ try {
 } catch {}
 let queue = [];
 let index = 0;
+let subject = 4;
 function selection(question) {
   const value = answers[question.id];
   return Number.isInteger(value) && value >= 0 && value < 4 ? value : undefined;
@@ -123,10 +139,30 @@ function save() {
 function matchingExam(question) {
   return el("exam").value === "all" || question.exam === "both" || question.exam === el("exam").value;
 }
+function roundKey(question) {
+  return question.archive ? question.id.split("-")[0] : "";
+}
+function selectRounds() {
+  const roundSelect = el("round");
+  roundSelect.replaceChildren();
+  addText(roundSelect, "option", "전체 회차").value = "";
+  const rounds = new Map();
+  for (const question of questions) {
+    if (question.subject !== subject || !question.archive || !matchingExam(question)) continue;
+    rounds.set(roundKey(question), names[question.exam] + " " + question.year + "년 " + question.round);
+  }
+  for (const [key, label] of [...rounds].sort((a,b) => b[0].slice(2).localeCompare(a[0].slice(2)))) {
+    addText(roundSelect, "option", label).value = key;
+  }
+}
+function matchingFilters(question) {
+  const round = el("round").value;
+  return question.subject === subject && matchingExam(question) && (!round || roundKey(question) === round);
+}
 function resetQueue() {
   const mode = el("mode").value;
   queue = questions.filter(question => {
-    if (!matchingExam(question)) return false;
+    if (!matchingFilters(question)) return false;
     if (mode === "source") return Boolean(question.url);
     if (mode === "wrong") return selection(question) !== undefined && selection(question) !== question.answer;
     return true;
@@ -140,11 +176,24 @@ function addText(parent, tag, value) {
   parent.append(node);
   return node;
 }
+function addImages(parent, urls, label) {
+  for (const url of urls || []) {
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = label;
+    image.loading = "lazy";
+    image.addEventListener("error", () => {
+      image.replaceWith(addText(parent, "span", "이미지를 불러오지 못했어요. 문제 출처를 확인해 주세요."));
+    }, {once:true});
+    parent.append(image);
+  }
+}
 function render() {
   const exam = el("exam").value;
   const question = queue[index];
-  el("title").textContent = exam === "industrial" ? "회로이론" : "회로이론 · 제어공학";
-  const pool = questions.filter(matchingExam);
+  el("circuit-label").textContent = exam === "industrial" ? "회로이론" : subjects[4];
+  el("title").textContent = subject === 4 && exam === "industrial" ? "회로이론" : subjects[subject];
+  const pool = questions.filter(matchingFilters);
   const answered = pool.filter(item => selection(item) !== undefined);
   const correct = answered.filter(item => selection(item) === item.answer).length;
   const stats = el("stats");
@@ -152,10 +201,12 @@ function render() {
   addText(stats, "strong", question ? (index + 1) + " / " + queue.length + "문제" : "0문제");
   addText(stats, "span", "푼 문제 " + answered.length + " / " + pool.length);
   addText(stats, "span", "정답 " + correct + " · 오답 " + (answered.length - correct));
-  el("progress").max = pool.length;
+  el("progress").max = pool.length || 1;
   el("progress").value = answered.length;
   el("options").replaceChildren();
   el("meta").replaceChildren();
+  el("figure").replaceChildren();
+  el("standard-note").hidden = true;
   el("feedback").hidden = true;
   el("actions").hidden = !question;
   if (!question) {
@@ -163,16 +214,29 @@ function render() {
     return;
   }
   addText(el("meta"), "span", names[question.exam]);
-  addText(el("meta"), "span", question.topic);
+  if (question.topic) addText(el("meta"), "span", question.topic);
   addText(el("meta"), "span", question.provenance || "기초 연습문항");
-  el("prompt").textContent = question.prompt;
+  el("prompt").textContent = question.prompt || ("기출문제 " + question.number + "번");
+  addImages(el("figure"), question.images, "문제에 표시된 그림 또는 수식");
+  if (question.archive) {
+    const note = el("standard-note");
+    note.hidden = false;
+    note.replaceChildren();
+    addText(note, "span", (subject === 5 ? "출제 당시 기준으로 채점해요. 현재 규정과 다를 수 있어요. " : ""));
+    const link = addText(note, "a", "원문 문제지 열기");
+    link.href = question.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
   const picked = selection(question);
   question.options.forEach((option, choice) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "option";
     addText(button, "span", String(choice + 1));
-    button.append(document.createTextNode(option));
+    const body = addText(button, "div", option);
+    body.className = "option-text";
+    addImages(body, question.optionImages?.[choice], (choice + 1) + "번 보기의 그림 또는 수식");
     button.disabled = picked !== undefined;
     if (picked !== undefined && choice === question.answer) {
       button.classList.add("correct");
@@ -198,12 +262,15 @@ function render() {
   if (picked === undefined) return;
   const verdict = el("verdict");
   verdict.textContent = (picked === question.answer ? "정답이에요. " : "오답이에요. ") +
-    "정답은 " + (question.answer + 1) + "번 " + question.options[question.answer] + "이에요.";
+    "정답은 " + (question.answer + 1) + "번이에요." + (question.options[question.answer] ? " " + question.options[question.answer] : "");
   verdict.className = picked === question.answer ? "correct" : "wrong";
   el("steps").replaceChildren();
-  question.steps.forEach(step => addText(el("steps"), "li", step));
-  el("theory").textContent = question.theory;
-  el("trap").textContent = question.trap;
+  el("steps-label").textContent = question.archive ? "자료에 실린 해설" : "이렇게 풀어요";
+  if (question.steps.length) question.steps.forEach(step => addText(el("steps"), "li", step));
+  else addText(el("steps"), "li", "이 문항의 별도 해설은 확보되지 않았어요. 정답 보기와 관련 개념을 확인해 보세요.");
+  el("theory").textContent = question.theory || window.relatedStudyGuide(question);
+  el("trap-block").hidden = !question.trap;
+  el("trap").textContent = question.trap || "";
   el("source").hidden = !question.url;
   if (question.url) el("source").href = question.url;
   el("feedback").hidden = false;
@@ -215,8 +282,22 @@ function move(offset) {
   render();
   el("prompt").focus();
 }
-el("exam").addEventListener("change", resetQueue);
+for (const button of document.querySelectorAll("[data-subject]")) {
+  button.addEventListener("click", () => {
+    subject = Number(button.dataset.subject);
+    for (const item of document.querySelectorAll("[data-subject]")) {
+      const active = item === button;
+      item.parentElement.classList.toggle("active", active);
+      if (active) item.setAttribute("aria-current", "true");
+      else item.removeAttribute("aria-current");
+    }
+    selectRounds();
+    resetQueue();
+  });
+}
+el("exam").addEventListener("change", () => { selectRounds(); resetQueue(); });
 el("mode").addEventListener("change", resetQueue);
+el("round").addEventListener("change", resetQueue);
 el("prev").addEventListener("click", () => move(-1));
 el("next").addEventListener("click", () => move(1));
 el("retry").addEventListener("click", () => {
@@ -226,6 +307,7 @@ el("retry").addEventListener("click", () => {
   render();
   el("options").firstElementChild.focus();
 });
+selectRounds();
 resetQueue();
 </script>
 </body>
