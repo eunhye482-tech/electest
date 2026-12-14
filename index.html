@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" integrity="sha384-cMkvdD8LoxVzGF/RPUKAcvmm49FQ0oxwDF3BGKtDXcEc+T1b2N+teh/OJfpU0jr6" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" integrity="sha384-hCXGrW6PitJEwbkoStFjeJxv+fSOOQKOPbJxSfM6G5sWZjAyWhXiTIIAmQqnlLlh" crossorigin="anonymous" onload="typesetMath()"></script>
 <title>전기기사 · 전기산업기사 필기 연습</title>
 <style>
 :root{font-family:system-ui,"Malgun Gothic",sans-serif;color:#1d2942;background:#f3f6fb;line-height:1.65;--blue:#204bc7;--muted:#586783;--line:#dbe3f0}
@@ -48,6 +52,8 @@ h2{line-height:1.45;letter-spacing:-.025em}
 .option-text{min-width:0;overflow-wrap:anywhere;white-space:pre-line}
 .option-text img{margin:4px 0}
 .feedback li{white-space:pre-wrap;overflow-wrap:anywhere}
+.feedback .katex-display{margin:6px 0;overflow-x:auto;overflow-y:hidden;white-space:normal}
+.feedback .katex{white-space:normal}
 #standard-note{background:#fff5dc;color:#634515;border-radius:9px;padding:8px 12px;margin:0 0 14px;font-size:14px}
 .feedback{border-top:1px solid var(--line);margin-top:24px;padding-top:13px}
 .feedback h3{margin:13px 0 5px}
@@ -182,6 +188,7 @@ function addText(parent, tag, value) {
 function addImages(parent, urls, label, onImageError) {
   for (const url of urls || []) {
     const image = document.createElement("img");
+    image.referrerPolicy = "no-referrer";
     image.src = url;
     image.alt = label;
     image.loading = "lazy";
@@ -287,7 +294,7 @@ function render() {
     "정답은 " + (question.answer + 1) + "번이에요." + (question.options[question.answer] ? " " + question.options[question.answer] : "");
   verdict.className = picked === question.answer ? "correct" : "wrong";
   el("steps").replaceChildren();
-  el("steps-label").textContent = question.archive && !question.reconstructed ? "자료에 실린 해설" : "이렇게 풀어요";
+  el("steps-label").textContent = question.archive && !question.reconstructed && !question.stepsWritten ? "자료에 실린 해설" : "이렇게 풀어요";
   if (question.steps.length) question.steps.forEach(step => addText(el("steps"), "li", step));
   else addText(el("steps"), "li", "이 문항의 별도 해설은 확보되지 않았어요. 정답 보기와 관련 개념을 확인해 보세요.");
   el("theory").textContent = question.theory || window.relatedStudyGuide(question);
@@ -296,7 +303,21 @@ function render() {
   el("source").hidden = !question.url;
   if (question.url) el("source").href = question.url;
   el("feedback").hidden = false;
+  typesetMath();
 }
+function typesetMath() {
+  if (typeof window.renderMathInElement !== "function") return;
+  window.renderMathInElement(el("steps"), {
+    delimiters: [
+      {left: "$$", right: "$$", display: true},
+      {left: "$", right: "$", display: false}
+    ],
+    throwOnError: false,
+    strict: false,
+    errorColor: "inherit"
+  });
+}
+window.typesetMath = typesetMath;
 function move(offset) {
   const next = index + offset;
   if (next < 0 || next >= queue.length) return;
