@@ -294,7 +294,7 @@ function render() {
     "정답은 " + (question.answer + 1) + "번이에요." + (question.options[question.answer] ? " " + question.options[question.answer] : "");
   verdict.className = picked === question.answer ? "correct" : "wrong";
   el("steps").replaceChildren();
-  el("steps-label").textContent = question.archive && !question.reconstructed ? "자료에 실린 해설" : "이렇게 풀어요";
+  el("steps-label").textContent = question.archive && !question.reconstructed && !question.stepsWritten ? "자료에 실린 해설" : "이렇게 풀어요";
   if (question.steps.length) question.steps.forEach(step => addText(el("steps"), "li", step));
   else addText(el("steps"), "li", "이 문항의 별도 해설은 확보되지 않았어요. 정답 보기와 관련 개념을 확인해 보세요.");
   el("theory").textContent = question.theory || window.relatedStudyGuide(question);
